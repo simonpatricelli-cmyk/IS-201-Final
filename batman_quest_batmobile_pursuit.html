@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batman Quest: Batmobile Pursuit</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090b10;
+            color: #e2e8f0;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .bat-glow {
+            box-shadow: 0 0 24px rgba(245, 197, 24, 0.22);
+        }
+
+        canvas {
+            display: block;
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-5 bg-gradient-to-b from-[#090b10] via-[#111622] to-[#090b10]">
+
+    <!-- Top Header & HUD -->
+    <header class="w-full max-w-2xl flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#f5c518] text-slate-950 font-extrabold text-lg tracking-tight shadow">
+                BQ
+            </span>
+            <div>
+                <h1 class="text-base sm:text-lg font-extrabold tracking-wide text-[#f5c518] leading-tight">
+                    BATMAN QUEST
+                </h1>
+                <p class="text-xs text-slate-400">Batmobile Pursuit</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="Batman.html"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                &larr; Batman Overview
+            </a>
+            <button id="soundToggleBtn" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                Sound: ON
+            </button>
+            <button id="pauseBtn" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer disabled:opacity-40"
+                disabled>
+                Pause
+            </button>
+            <button id="helpBtn" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-[#f5c518] border border-slate-700 transition cursor-pointer">
+                Controls
+            </button>
+        </div>
+    </header>
+
+    <!-- Live Scoreboard Strip -->
+    <section class="w-full max-w-2xl grid grid-cols-4 gap-2 my-3">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 sm:p-2.5 text-center">
+            <div class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400">Score</div>
+            <div id="scoreVal" class="text-base sm:text-xl font-extrabold text-[#f5c518]">0</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 sm:p-2.5 text-center">
+            <div class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400">Armor</div>
+            <div id="armorVal" class="text-base sm:text-xl font-extrabold text-emerald-400">3</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 sm:p-2.5 text-center">
+            <div class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400">Threat</div>
+            <div id="levelVal" class="text-base sm:text-xl font-extrabold text-sky-400">LVL 1</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 sm:p-2.5 text-center">
+            <div class="text-[10px] sm:text-xs uppercase tracking-wider text-slate-400">Best</div>
+            <div id="bestVal" class="text-base sm:text-xl font-extrabold text-slate-100">0</div>
+        </div>
+    </section>
+
+    <!-- Main Game Canvas Area -->
+    <main class="relative w-full max-w-2xl flex-1 flex flex-col items-center justify-center">
+        <div id="canvasWrapper"
+            class="relative w-full h-[420px] sm:h-[480px] rounded-2xl overflow-hidden border-2 border-slate-800 bat-glow bg-[#0d111a]">
+            <canvas id="gameCanvas" class="w-full h-full"></canvas>
+
+            <!-- Start Overlay -->
+            <div id="startOverlay"
+                class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+                <div class="w-14 h-14 rounded-2xl bg-[#f5c518]/15 border border-[#f5c518]/50 flex items-center justify-center mb-3">
+                    <span class="text-2xl font-black text-[#f5c518]">BAT</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Batmobile Pursuit</h2>
+                <p class="text-sm text-slate-300 max-w-md mb-5">
+                    Weave through Gotham Highway! Dodge Joker Bombs and GCPD Roadblocks, grab Wayne Tech Cores for bonus points, and pick up Batsuit Shields.
+                </p>
+                <div class="flex flex-wrap justify-center gap-2 text-xs text-slate-400 mb-6">
+                    <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700">Arrow Keys / A &amp; D</span>
+                    <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700">On-Screen Buttons</span>
+                    <span class="px-2.5 py-1 rounded bg-slate-800 border border-slate-700">P to Pause</span>
+                </div>
+                <button id="startBtn" type="button"
+                    class="px-7 py-3 rounded-xl bg-[#f5c518] hover:bg-yellow-300 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide shadow-lg transition transform active:scale-95 cursor-pointer">
+                    LAUNCH BATMOBILE
+                </button>
+            </div>
+
+            <!-- Pause Overlay -->
+            <div id="pauseOverlay"
+                class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+                <h2 class="text-2xl font-extrabold text-[#f5c518] mb-2">MISSION PAUSED</h2>
+                <p class="text-sm text-slate-300 mb-5">Alfred is standing by on comms.</p>
+                <div class="flex gap-3">
+                    <button id="resumeBtn" type="button"
+                        class="px-6 py-2.5 rounded-xl bg-[#f5c518] hover:bg-yellow-300 text-slate-950 font-extrabold text-sm cursor-pointer transition">
+                        Resume
+                    </button>
+                    <button id="restartFromPauseBtn" type="button"
+                        class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 cursor-pointer transition">
+                        Restart
+                    </button>
+                </div>
+            </div>
+
+            <!-- Game Over Overlay -->
+            <div id="gameOverOverlay"
+                class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-rose-500 mb-1">BATMOBILE DISABLED</h2>
+                <p id="newBestBadge" class="hidden text-xs font-bold uppercase tracking-widest text-[#f5c518] mb-3">
+                    New Gotham High Score!
+                </p>
+                <div class="grid grid-cols-3 gap-3 w-full max-w-sm my-4 bg-slate-900 border border-slate-800 rounded-xl p-3">
+                    <div>
+                        <div class="text-[10px] uppercase text-slate-400">Score</div>
+                        <div id="finalScore" class="text-lg font-extrabold text-[#f5c518]">0</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase text-slate-400">Distance</div>
+                        <div id="finalDist" class="text-lg font-extrabold text-sky-400">0m</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] uppercase text-slate-400">Cores</div>
+                        <div id="finalCores" class="text-lg font-extrabold text-emerald-400">0</div>
+                    </div>
+                </div>
+                <button id="playAgainBtn" type="button"
+                    class="px-7 py-3 rounded-xl bg-[#f5c518] hover:bg-yellow-300 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide shadow-lg transition transform active:scale-95 cursor-pointer">
+                    PURSUIT AGAIN
+                </button>
+            </div>
+        </div>
+
+        <!-- Touch / On-Screen Controls -->
+        <div class="w-full grid grid-cols-2 gap-3 mt-3">
+            <button id="leftBtn" type="button"
+                class="py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-[#f5c518] active:text-slate-950 border border-slate-700 text-slate-100 font-bold text-sm sm:text-base transition cursor-pointer">
+                &larr; Steer Left
+            </button>
+            <button id="rightBtn" type="button"
+                class="py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-[#f5c518] active:text-slate-950 border border-slate-700 text-slate-100 font-bold text-sm sm:text-base transition cursor-pointer">
+                Steer Right &rarr;
+            </button>
+        </div>
+    </main>
+
+    <!-- Controls Modal -->
+    <div id="helpModal"
+        class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold text-[#f5c518]">Mission Briefing</h3>
+                <button id="closeHelpBtn" type="button"
+                    class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1 rounded cursor-pointer">
+                    Close
+                </button>
+            </div>
+            <ul class="space-y-2 text-sm text-slate-300">
+                <li><strong class="text-white">Steer:</strong> Left/Right Arrow keys, <code class="px-1.5 py-0.5 bg-slate-800 rounded">A</code> / <code class="px-1.5 py-0.5 bg-slate-800 rounded">D</code>, or the on-screen buttons.</li>
+                <li><strong class="text-rose-400">Hazards:</strong> Avoid purple Joker Bombs and red/white GCPD Roadblocks.</li>
+                <li><strong class="text-[#f5c518]">Wayne Tech Cores:</strong> Gold orbs award +150 points.</li>
+                <li><strong class="text-sky-400">Batsuit Shield:</strong> Cyan orbs absorb one hazard hit safely.</li>
+                <li><strong class="text-white">Pause:</strong> Press <code class="px-1.5 py-0.5 bg-slate-800 rounded">P</code> or click Pause anytime.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const wrapper = document.getElementById('canvasWrapper');
+
+            const scoreVal = document.getElementById('scoreVal');
+            const armorVal = document.getElementById('armorVal');
+            const levelVal = document.getElementById('levelVal');
+            const bestVal = document.getElementById('bestVal');
+
+            const startOverlay = document.getElementById('startOverlay');
+            const pauseOverlay = document.getElementById('pauseOverlay');
+            const gameOverOverlay = document.getElementById('gameOverOverlay');
+            const helpModal = document.getElementById('helpModal');
+
+            const startBtn = document.getElementById('startBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resumeBtn = document.getElementById('resumeBtn');
+            const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
+            const playAgainBtn = document.getElementById('playAgainBtn');
+            const soundToggleBtn = document.getElementById('soundToggleBtn');
+            const helpBtn = document.getElementById('helpBtn');
+            const closeHelpBtn = document.getElementById('closeHelpBtn');
+            const leftBtn = document.getElementById('leftBtn');
+            const rightBtn = document.getElementById('rightBtn');
+
+            const finalScoreEl = document.getElementById('finalScore');
+            const finalDistEl = document.getElementById('finalDist');
+            const finalCoresEl = document.getElementById('finalCores');
+            const newBestBadge = document.getElementById('newBestBadge');
+
+            // Sound Engine (Web Audio API)
+            let audioCtx = null;
+            let soundEnabled = true;
+
+            function initAudio() {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        audioCtx = new AudioContext();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            }
+
+            function playTone(freq, duration, type, gainVal, endFreq) {
+                if (!soundEnabled || !audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type || 'sine';
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    if (endFreq) {
+                        osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(gainVal || 0.12, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + duration);
+                } catch (e) {}
+            }
+
+            // Persistent Best Score
+            let bestScore = 0;
+            try {
+                const saved = localStorage.getItem('batman_quest_best');
+                if (saved) bestScore = parseInt(saved, 10) || 0;
+            } catch (e) {}
+            bestVal.textContent = bestScore;
+
+            // Game State
+            let gameState = 'start'; // 'start' | 'playing' | 'paused' | 'gameover'
+            let animFrameId = null;
+            let lastTime = 0;
+
+            let width = 600;
+            let height = 460;
+
+            const LANE_COUNT = 3;
+            let roadLeft = 80;
+            let roadWidth = 440;
+            let laneWidth = roadWidth / LANE_COUNT;
+
+            let player = {
+                lane: 1,
+                x: 0,
+                y: 0,
+                w: 44,
+                h: 78,
+                shield: false,
+                invulnTimer: 0
+            };
+
+            let score = 0;
+            let distance = 0;
+            let coresCollected = 0;
+            let armor = 3;
+            let level = 1;
+            let speed = 280;
+            let roadOffset = 0;
+            let spawnTimer = 0;
+            let items = [];
+            let particles = [];
+            let buildings = [];
+
+            function buildSkyline() {
+                buildings = [];
+                for (let i = 0; i < 16; i++) {
+                    buildings.push({
+                        side: i % 2 === 0 ? 'left' : 'right',
+                        y: (i * 70) % (height + 120),
+                        h: 50 + (i * 17) % 45,
+                        shade: i % 3 === 0 ? '#161d2e' : '#111724'
+                    });
+                }
+            }
+
+            function getLaneCenter(laneIdx) {
+                return roadLeft + laneWidth * laneIdx + laneWidth / 2;
+            }
+
+            function resizeCanvas() {
+                const rect = wrapper.getBoundingClientRect();
+                width = Math.max(300, Math.floor(rect.width));
+                height = Math.max(320, Math.floor(rect.height));
+                canvas.width = width;
+                canvas.height = height;
+
+                const margin = Math.max(28, Math.floor(width * 0.13));
+                roadLeft = margin;
+                roadWidth = width - margin * 2;
+                laneWidth = roadWidth / LANE_COUNT;
+
+                player.w = Math.min(48, Math.max(34, Math.floor(laneWidth * 0.42)));
+                player.h = Math.floor(player.w * 1.75);
+                player.y = height - player.h - 22;
+                if (gameState === 'start') {
+                    player.x = getLaneCenter(player.lane);
+                }
+                buildSkyline();
+                drawScene();
+            }
+
+            function resetGame() {
+                score = 0;
+                distance = 0;
+                coresCollected = 0;
+                armor = 3;
+                level = 1;
+                speed = 290;
+                roadOffset = 0;
+                spawnTimer = 0.6;
+                items = [];
+                particles = [];
+                player.lane = 1;
+                player.x = getLaneCenter(1);
+                player.shield = false;
+                player.invulnTimer = 0;
+                updateHUD();
+            }
+
+            function updateHUD() {
+                scoreVal.textContent = Math.floor(score);
+                armorVal.textContent = armor;
+                armorVal.className = armor <= 1
+                    ? 'text-base sm:text-xl font-extrabold text-rose-400'
+                    : 'text-base sm:text-xl font-extrabold text-emerald-400';
+                levelVal.textContent = 'LVL ' + level;
+                bestVal.textContent = bestScore;
+            }
+
+            function spawnParticles(x, y, color, count) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const spd = 60 + Math.random() * 170;
+                    particles.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * spd,
+                        vy: Math.sin(angle) * spd,
+                        life: 0.45 + Math.random() * 0.25,
+                        maxLife: 0.7,
+                        color: color,
+                        size: 3 + Math.random() * 4
+                    });
+                }
+            }
+
+            function spawnRow() {
+                // Choose 1 or 2 lanes to populate, always leaving at least 1 safe lane
+                const lanes = [0, 1, 2];
+                const hazardLane = lanes[Math.floor(Math.random() * lanes.length)];
+                const hazardType = Math.random() < 0.55 ? 'bomb' : 'barrier';
+
+                items.push({
+                    lane: hazardLane,
+                    x: getLaneCenter(hazardLane),
+                    y: -50,
+                    type: hazardType,
+                    w: Math.min(44, laneWidth * 0.48),
+                    h: hazardType === 'barrier' ? 28 : 40
+                });
+
+                // Chance for a second obstacle on higher levels or a collectible in another lane
+                const otherLanes = lanes.filter(l => l !== hazardLane);
+                const secondLane = otherLanes[Math.floor(Math.random() * otherLanes.length)];
+
+                if (Math.random() < 0.45) {
+                    const isShield = !player.shield && Math.random() < 0.16;
+                    items.push({
+                        lane: secondLane,
+                        x: getLaneCenter(secondLane),
+                        y: -55,
+                        type: isShield ? 'shield' : 'core',
+                        w: 32,
+                        h: 32
+                    });
+                } else if (level >= 2 && Math.random() < 0.35) {
+                    items.push({
+                        lane: secondLane,
+                        x: getLaneCenter(secondLane),
+                        y: -50,
+                        type: Math.random() < 0.5 ? 'bomb' : 'barrier',
+                        w: Math.min(44, laneWidth * 0.48),
+                        h: 34
+                    });
+                }
+            }
+
+            function steer(dir) {
+                if (gameState !== 'playing') return;
+                const nextLane = Math.max(0, Math.min(LANE_COUNT - 1, player.lane + dir));
+                if (nextLane !== player.lane) {
+                    player.lane = nextLane;
+                    playTone(220, 0.08, 'triangle', 0.08, 340);
+                }
+            }
+
+            function startGame() {
+                initAudio();
+                if (animFrameId) {
+                    cancelAnimationFrame(animFrameId);
+                    animFrameId = null;
+                }
+                resetGame();
+                gameState = 'playing';
+                startOverlay.classList.add('hidden');
+                pauseOverlay.classList.add('hidden');
+                gameOverOverlay.classList.add('hidden');
+                pauseBtn.disabled = false;
+                pauseBtn.textContent = 'Pause';
+                playTone(330, 0.18, 'sawtooth', 0.09, 520);
+                lastTime = performance.now();
+                animFrameId = requestAnimationFrame(gameLoop);
+            }
+
+            function togglePause() {
+                if (gameState === 'playing') {
+                    gameState = 'paused';
+                    pauseOverlay.classList.remove('hidden');
+                    pauseBtn.textContent = 'Resume';
+                } else if (gameState === 'paused') {
+                    gameState = 'playing';
+                    pauseOverlay.classList.add('hidden');
+                    pauseBtn.textContent = 'Pause';
+                    lastTime = performance.now();
+                    animFrameId = requestAnimationFrame(gameLoop);
+                }
+            }
+
+            function endGame() {
+                gameState = 'gameover';
+                pauseBtn.disabled = true;
+                const finalInt = Math.floor(score);
+                let isNewBest = false;
+                if (finalInt > bestScore) {
+                    bestScore = finalInt;
+                    isNewBest = true;
+                    try {
+                        localStorage.setItem('batman_quest_best', String(bestScore));
+                    } catch (e) {}
+                }
+                updateHUD();
+                finalScoreEl.textContent = finalInt;
+                finalDistEl.textContent = Math.floor(distance) + 'm';
+                finalCoresEl.textContent = coresCollected;
+                if (isNewBest) {
+                    newBestBadge.classList.remove('hidden');
+                } else {
+                    newBestBadge.classList.add('hidden');
+                }
+                gameOverOverlay.classList.remove('hidden');
+                playTone(180, 0.45, 'sawtooth', 0.15, 55);
+            }
+
+            function update(dt) {
+                // Smoothly move player toward target lane center
+                const targetX = getLaneCenter(player.lane);
+                player.x += (targetX - player.x) * Math.min(1, dt * 16);
+
+                if (player.invulnTimer > 0) {
+                    player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+                }
+
+                // Speed & Threat Level progression
+                distance += (speed * dt) / 15;
+                score += dt * (25 + level * 8);
+                level = Math.min(6, 1 + Math.floor(distance / 140));
+                speed = 290 + (level - 1) * 58 + Math.min(120, distance * 0.15);
+
+                roadOffset = (roadOffset + speed * dt) % 60;
+
+                // Scroll skyline buildings
+                for (let b of buildings) {
+                    b.y += speed * 0.35 * dt;
+                    if (b.y > height + 40) {
+                        b.y = -b.h - 20;
+                    }
+                }
+
+                // Spawn obstacles/collectibles
+                spawnTimer -= dt;
+                if (spawnTimer <= 0) {
+                    spawnRow();
+                    const baseInterval = Math.max(0.46, 1.05 - (level - 1) * 0.1);
+                    spawnTimer = baseInterval + Math.random() * 0.22;
+                }
+
+                // Update items & check collisions
+                const px1 = player.x - player.w * 0.42;
+                const px2 = player.x + player.w * 0.42;
+                const py1 = player.y + 6;
+                const py2 = player.y + player.h - 6;
+
+                for (let i = items.length - 1; i >= 0; i--) {
+                    const it = items[i];
+                    it.y += speed * dt;
+
+                    const ix1 = it.x - it.w * 0.45;
+                    const ix2 = it.x + it.w * 0.45;
+                    const iy1 = it.y - it.h * 0.45;
+                    const iy2 = it.y + it.h * 0.45;
+
+                    const hit = px1 < ix2 && px2 > ix1 && py1 < iy2 && py2 > iy1;
+
+                    if (hit) {
+                        if (it.type === 'core') {
+                            score += 150;
+                            coresCollected += 1;
+                            spawnParticles(it.x, it.y, '#f5c518', 12);
+                            playTone(580, 0.12, 'sine', 0.12, 880);
+                            items.splice(i, 1);
+                            continue;
+                        } else if (it.type === 'shield') {
+                            player.shield = true;
+                            score += 50;
+                            spawnParticles(it.x, it.y, '#38bdf8', 14);
+                            playTone(440, 0.18, 'triangle', 0.12, 760);
+                            items.splice(i, 1);
+                            continue;
+                        } else {
+                            // Hazard hit
+                            items.splice(i, 1);
+                            if (player.shield) {
+                                player.shield = false;
+                                player.invulnTimer = 0.7;
+                                spawnParticles(player.x, player.y + 20, '#38bdf8', 18);
+                                playTone(300, 0.18, 'square', 0.1, 140);
+                            } else if (player.invulnTimer <= 0) {
+                                armor -= 1;
+                                player.invulnTimer = 0.9;
+                                spawnParticles(player.x, player.y + 20, '#f43f5e', 20);
+                                playTone(150, 0.25, 'sawtooth', 0.15, 70);
+                                if (armor <= 0) {
+                                    updateHUD();
+                                    endGame();
+                                    return;
+                                }
+                            }
+                            continue;
+                        }
+                    }
+
+                    if (it.y > height + 70) {
+                        items.splice(i, 1);
+                    }
+                }
+
+                // Update particles
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.life -= dt;
+                    if (p.life <= 0) {
+                        particles.splice(i, 1);
+                    }
+                }
+
+                updateHUD();
+            }
+
+            function drawBatmobile(x, y, w, h) {
+                ctx.save();
+                if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
+                    ctx.globalAlpha = 0.45;
+                }
+
+                // Afterburner flame
+                const flameH = 12 + Math.random() * 10;
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.moveTo(x - 6, y + h);
+                ctx.lineTo(x + 6, y + h);
+                ctx.lineTo(x, y + h + flameH);
+                ctx.closePath();
+                ctx.fill();
+
+                // Main chassis
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#f5c518';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + w * 0.48, y + h * 0.28);
+                ctx.lineTo(x + w * 0.5, y + h * 0.85);
+                ctx.lineTo(x + w * 0.34, y + h);
+                ctx.lineTo(x - w * 0.34, y + h);
+                ctx.lineTo(x - w * 0.5, y + h * 0.85);
+                ctx.lineTo(x - w * 0.48, y + h * 0.28);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Cockpit canopy
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.ellipse(x, y + h * 0.42, w * 0.2, h * 0.16, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Headlights
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(x - w * 0.36, y + h * 0.14, 5, 8);
+                ctx.fillRect(x + w * 0.36 - 5, y + h * 0.14, 5, 8);
+
+                // Shield aura
+                if (player.shield) {
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.ellipse(x, y + h * 0.5, w * 0.72, h * 0.62, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            function drawItem(it) {
+                ctx.save();
+                if (it.type === 'bomb') {
+                    // Joker Bomb
+                    ctx.fillStyle = '#9333ea';
+                    ctx.strokeStyle = '#4ade80';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(it.x, it.y, it.w * 0.45, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fde047';
+                    ctx.beginPath();
+                    ctx.arc(it.x + 5, it.y - it.w * 0.45, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (it.type === 'barrier') {
+                    // GCPD Roadblock
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(it.x - it.w / 2, it.y - it.h / 2, it.w, it.h);
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(it.x - it.w / 2 + 4, it.y - 4, it.w - 8, 8);
+                } else if (it.type === 'core') {
+                    // Wayne Tech Core
+                    ctx.fillStyle = '#f5c518';
+                    ctx.shadowColor = '#f5c518';
+                    ctx.shadowBlur = 12;
+                    ctx.beginPath();
+                    ctx.arc(it.x, it.y, 13, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 11px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('W', it.x, it.y + 1);
+                } else if (it.type === 'shield') {
+                    // Batsuit Shield
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.shadowColor = '#38bdf8';
+                    ctx.shadowBlur = 12;
+                    ctx.beginPath();
+                    ctx.arc(it.x, it.y, 14, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 11px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('S', it.x, it.y + 1);
+                }
+                ctx.restore();
+            }
+
+            function drawScene() {
+                // Sky / Gotham side backdrop
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect(0, 0, width, height);
+
+                // Bat-Signal glow at top
+                const grad = ctx.createRadialGradient(width / 2, 20, 10, width / 2, 20, width * 0.55);
+                grad.addColorStop(0, 'rgba(245, 197, 24, 0.14)');
+                grad.addColorStop(1, 'rgba(9, 13, 22, 0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Sidewalk / Skyline blocks
+                for (let b of buildings) {
+                    ctx.fillStyle = b.shade;
+                    if (b.side === 'left') {
+                        ctx.fillRect(6, b.y, roadLeft - 14, b.h);
+                    } else {
+                        ctx.fillRect(roadLeft + roadWidth + 8, b.y, width - (roadLeft + roadWidth) - 14, b.h);
+                    }
+                }
+
+                // Highway surface
+                ctx.fillStyle = '#141b29';
+                ctx.fillRect(roadLeft, 0, roadWidth, height);
+
+                // Road edges
+                ctx.fillStyle = '#f5c518';
+                ctx.fillRect(roadLeft - 4, 0, 4, height);
+                ctx.fillRect(roadLeft + roadWidth, 0, 4, height);
+
+                // Dashed lane dividers
+                ctx.fillStyle = '#475569';
+                for (let l = 1; l < LANE_COUNT; l++) {
+                    const lx = roadLeft + laneWidth * l - 2;
+                    for (let y = roadOffset - 60; y < height; y += 60) {
+                        ctx.fillRect(lx, y, 4, 32);
+                    }
+                }
+
+                // Items
+                for (let it of items) {
+                    drawItem(it);
+                }
+
+                // Batmobile
+                drawBatmobile(player.x, player.y, player.w, player.h);
+
+                // Particles
+                for (let p of particles) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+                    ctx.restore();
+                }
+            }
+
+            function gameLoop(timestamp) {
+                if (gameState !== 'playing') return;
+                const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+                lastTime = timestamp;
+
+                update(dt);
+                drawScene();
+
+                if (gameState === 'playing') {
+                    animFrameId = requestAnimationFrame(gameLoop);
+                }
+            }
+
+            // Event Listeners
+            window.addEventListener('keydown', function (e) {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                    e.preventDefault();
+                    steer(-1);
+                } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                    e.preventDefault();
+                    steer(1);
+                } else if (e.key === 'p' || e.key === 'P') {
+                    if (gameState === 'playing' || gameState === 'paused') {
+                        togglePause();
+                    }
+                } else if (e.key === ' ' || e.key === 'Enter') {
+                    if (gameState === 'start' || gameState === 'gameover') {
+                        e.preventDefault();
+                        startGame();
+                    }
+                }
+            });
+
+            leftBtn.addEventListener('click', function () {
+                initAudio();
+                steer(-1);
+            });
+            rightBtn.addEventListener('click', function () {
+                initAudio();
+                steer(1);
+            });
+
+            startBtn.addEventListener('click', startGame);
+            playAgainBtn.addEventListener('click', startGame);
+            restartFromPauseBtn.addEventListener('click', startGame);
+            pauseBtn.addEventListener('click', togglePause);
+            resumeBtn.addEventListener('click', togglePause);
+
+            soundToggleBtn.addEventListener('click', function () {
+                initAudio();
+                soundEnabled = !soundEnabled;
+                soundToggleBtn.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+            });
+
+            helpBtn.addEventListener('click', function () {
+                helpModal.classList.remove('hidden');
+            });
+            closeHelpBtn.addEventListener('click', function () {
+                helpModal.classList.add('hidden');
+            });
+
+            window.addEventListener('resize', resizeCanvas);
+            window.addEventListener('load', resizeCanvas);
+            resizeCanvas();
+        })();
+    </script>
+</body>
+</html>

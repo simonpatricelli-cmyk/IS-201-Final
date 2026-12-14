@@ -1,0 +1,70 @@
+/* Background and Fonts */
+body {
+    background-color: black;
+    color: white;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    line-height: 1.6;
+}
+
+/* Headings */
+h1, h2 {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+    color: #f5c518;
+}
+
+/* Links */
+a {
+    color: #f5c518;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+/* Navigation bar positioning and styling */
+.nav-container {
+    background-color: dimgrey;
+    padding: 15px 30px;
+    text-align: center;
+    border-bottom: 2px solid #f5c518;
+}
+
+/* Intro block */
+.hero-box {
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 25px;
+    background-color: dimgrey;
+    text-align: center;
+}
+
+.batman-img {
+    max-width: 100%;
+    height: auto;
+    margin-top: 15px;
+}
+
+/* Content block for lists */
+.content-box {
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 25px;
+    background-color: dimgrey;
+}
+
+/* Media block for YouTube and Tableau */
+.media-box {
+    max-width: 1260px;
+    margin: 30px auto;
+    padding: 25px;
+    background-color: dimgrey;
+    text-align: center;
+}
+
+/* Footer block */
+.footer-box {
+    text-align: center;
+    padding: 20px;
+    margin-top: 40px;
+    background-color: coal;
+}
